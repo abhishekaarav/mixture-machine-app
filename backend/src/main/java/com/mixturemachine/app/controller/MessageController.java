@@ -62,8 +62,10 @@ public class MessageController {
     }
 
     @PostMapping("/webhook/sms")
-    public void sms(@RequestHeader("X-Webhook-Token") String token, @RequestBody JsonNode body) {
-        check(env.getProperty("SMS_WEBHOOK_TOKEN", ""), token);
+    public void sms(@RequestHeader(value = "X-Webhook-Token", required = false) String token,
+                    @RequestBody JsonNode body) {
+        String supplied = token == null ? body.path("webhook_token").asText("") : token;
+        check(env.getProperty("SMS_WEBHOOK_TOKEN", ""), supplied);
         service.report("SMS", body.path("request_id").asText(""), body.path("status").asText(""));
     }
 }

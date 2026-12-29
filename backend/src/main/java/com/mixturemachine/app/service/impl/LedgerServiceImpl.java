@@ -67,7 +67,9 @@ public class LedgerServiceImpl implements LedgerService {
     @Override
     public BookingResponse save(BookingRequest r) {
         String id = r.id();
-        if (!bookings.existsById(r.id()) && !contractors.existsById(r.contractorId())) {
+        // Queued historical entries may reach us after a deletion on another device.
+        if (!bookings.existsById(id) && !contractors.existsById(r.contractorId())
+                && !deleted.existsById(r.contractorId())) {
             throw new ResourceNotFoundException("contractor");
         }
         var row = new Booking(id, r.contractorId(), r.name(), r.date(), r.site(), r.amount(), r.note(), r.status());
@@ -78,7 +80,7 @@ public class LedgerServiceImpl implements LedgerService {
     public AttendanceResponse save(AttendanceRequest r) {
         String id = r.labourId() + "_" + r.date();
         var old = attendance.findById(id);
-        if (old.isEmpty() && !labours.existsById(r.labourId())) {
+        if (old.isEmpty() && !labours.existsById(r.labourId()) && !deleted.existsById(r.labourId())) {
             throw new ResourceNotFoundException("labour");
         }
         int rate = old.map(Attendance::rateThatDay).orElse(r.rateThatDay());
@@ -89,7 +91,7 @@ public class LedgerServiceImpl implements LedgerService {
     @Override
     public LabourPaymentResponse save(LabourPaymentRequest r) {
         String id = r.id();
-        if (!labours.existsById(r.labourId()) && !payments.existsById(r.id())) {
+        if (!labours.existsById(r.labourId()) && !payments.existsById(id) && !deleted.existsById(r.labourId())) {
             throw new ResourceNotFoundException("labour");
         }
         var row = new LabourPayment(id, r.labourId(), r.amount(), r.paidAt(), r.site(), r.note());

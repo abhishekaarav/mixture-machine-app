@@ -8,5 +8,6 @@ dist/
 .vscode/
 *.log
 *.iml
+*.archive.gz
 .playwright/
 .DS_Store
